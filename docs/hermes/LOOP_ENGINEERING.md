@@ -53,7 +53,7 @@ Sabrina’s stack is **Claude Code `/goal` + cloud Routines**. Ranne’s runtime
 | Memory | Repo / notes file | `~/.hermes/memories/`, `MEMORY.md` | Git `AGENTS.md`, rules, `data/nami-corpus/` |
 | Worktrees | Claude worktrees | Parallel Hermes tasks / isolated profiles (`koshi`) | Git branches, worktrees, PR slices |
 
-**Do not duplicate:** Claude Routines on Mac *and* Hermes heartbeats for the same job. Pick **one runtime loop host** — Hermes for living (Telegram, brief, memory); Cursor for shipping code.
+**Do not duplicate:** Claude Routines and Hermes cron for the same job. Pick **one runtime loop host** — Hermes for living (Telegram, brief, memory); Cursor for shipping code.
 
 ---
 
@@ -67,7 +67,7 @@ Sabrina’s stack is **Claude Code `/goal` + cloud Routines**. Ranne’s runtime
 | Browser connect | Connector for research / read-only checks |
 | Sub-agents + skills | Doer + checker split |
 | Daily brief routine | **Automation + closed loop** — the first real loop |
-| Gateway launchd | Loop must survive reboot (24/7 timer) |
+| Gateway reliability | Loop must survive reboot or PC sleep/wake boundaries |
 
 Loop engineering gives **design language** for those tasks: every routine needs **starts when**, **done looks like**, **the check**, **turn cap**, **read-only first**.
 
@@ -75,13 +75,13 @@ Loop engineering gives **design language** for those tasks: every routine needs 
 
 ## Ranked next actions (leverage)
 
-### Mac Hermes (runtime loops)
+### Hermes runtime loops (Windows PC now, VPS later)
 
 | # | Action | Why |
 |---|--------|-----|
-| 1 | **Ship daily brief as first closed loop** — skill: [daily-brief-loop.md](../../hermes-nami/skills/daily-brief-loop.md); read-only Telegram digest from RAG + memory; done = “3 bullets + 0 sends” | Smallest autonomous agent; matches Sabrina routine + Luke “brief by sit-down” |
-| 2 | **`hermes gateway install` (launchd)** | Without reliable timer, loops die on reboot |
-| 3 | **Checker skill** — [loop-checker.md](../../hermes-nami/skills/loop-checker.md): verify goal before posting/sending | Implements “don’t grade your own homework” |
+| 1 | **Ship daily brief as first closed loop** — skill: [brief/SKILL.md](../../hermes-nami/skills/brief/SKILL.md); read-only Telegram digest from RAG + memory; done = “3 bullets + one send after checker PASS” | Smallest autonomous agent; matches Sabrina routine + Luke “brief by sit-down” |
+| 2 | **Gateway reliability** — manual or Task Scheduler on PC now; VPS/systemd later | Without reliable timer, loops die on reboot |
+| 3 | **Checker skill** — [loop-checker/SKILL.md](../../hermes-nami/skills/loop-checker/SKILL.md): verify goal before posting/sending | Implements “don’t grade your own homework” |
 | 4 | **Sub-agent split** — main Nami delegates research scout; orchestrator synthesizes (video pattern) | After brief works; reuse for weekly RAG eval summary |
 | 5 | **Browser + voice** | Connectors that make loops useful beyond chat |
 
@@ -105,7 +105,7 @@ Loop engineering gives **design language** for those tasks: every routine needs 
 
 ## First loop template (copy to Hermes skill)
 
-**Shipped specs:** [daily-brief-loop.md](../../hermes-nami/skills/daily-brief-loop.md) (routine) + [loop-checker.md](../../hermes-nami/skills/loop-checker.md) (checker pass).
+**Shipped specs:** [brief/SKILL.md](../../hermes-nami/skills/brief/SKILL.md) (routine) + [loop-checker/SKILL.md](../../hermes-nami/skills/loop-checker/SKILL.md) (checker pass).
 
 Generic scaffold for **new** routines:
 
@@ -127,25 +127,27 @@ Sabrina cheatsheet maps 1:1: Cheatsheet 1 → goal sentence; Cheatsheet 2 → `/
 
 ## Hermes install/config vs Cursor rules
 
-| Lives on Mac Hermes | Lives in Cursor / git |
+| Lives in Hermes runtime | Lives in Cursor / git |
 |---------------------|------------------------|
-| Heartbeat / cron / launchd gateway | `AGENTS.md`, `.cursor/rules/` |
+| Gateway, Telegram, cron, runtime memory | `AGENTS.md`, `.cursor/rules/` |
 | `~/.hermes/memories/` curation | `hermes-nami/memories/` seeds |
 | Telegram allowlist + runtime skills | `hermes-nami/skills/` (sync via install script) |
 | MCP `linkup` registration | `server.py`, MCP `mcp.json` on PC |
 | Browser allowlist + security posture | Docs only (`REEL_BACKLOG`, this file) |
 | Loop execution logs | `data/inbox/*.workflow.md`, corpus for RAG |
 
-**Install path (Mac):** after pulling — `bash scripts/install-nami-stack-mac.sh` (syncs skills), then wire heartbeat/cron to [daily-brief-loop.md](../../hermes-nami/skills/daily-brief-loop.md).
+**Install path (PC):** after pulling — `.\scripts\install-nami-stack-pc.ps1` (syncs skills and MCP), then test `/brief` with [DAILY_BRIEF.md](./DAILY_BRIEF.md). VPS uses `bash scripts/install-nami-stack-vps.sh` during migration.
 
 ---
 
 ## Verify
 
-```bash
-cd ~/Cursor/linkup_mcp
-bash scripts/verify-nami-hermes.sh
-# Manual: trigger daily brief once; confirm read-only output on Telegram
+```powershell
+cd C:\Users\ranne\Cursor\cursor_linkup_mcp
+hermes doctor
+hermes gateway status
+hermes mcp test linkup
+# Manual: trigger /brief once; confirm one read-only output on Telegram
 ```
 
 See [STATUS.md](./STATUS.md) for scorecard and [SURFACE_MAP.md](./SURFACE_MAP.md) for surface ownership.
