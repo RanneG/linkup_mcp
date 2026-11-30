@@ -2,7 +2,14 @@
 
 Three Telegram bullets every morning (or on demand): **Build · Products · This week**. Read-only, RAG + memory grounded.
 
-Skills: `hermes-nami/skills/daily-brief-loop.md` + `loop-checker.md`.
+Skills: `hermes-nami/skills/brief/SKILL.md` + `hermes-nami/skills/loop-checker/SKILL.md`.
+
+Current contract:
+
+- Triggered by Telegram `/brief` or cron job `nami-daily-brief`.
+- Exactly one Telegram brief on checker **PASS**; no brief content on **FAIL** (at most one short fail note).
+- No terminal, browser, email, or web search unless `USER.md` explicitly asks for live news.
+- Only write allowed is one verdict line in `%LOCALAPPDATA%\hermes\memories\LOOP_LOG.md`.
 
 ---
 
@@ -62,7 +69,7 @@ Hermes registers skills as `/brief`, `/loop-checker`, etc. after `install-nami-h
 Fallback prompt:
 
 ```text
-Run daily-brief-loop skill exactly. Use loop-checker before sending. Read-only. Turn cap 8.
+Run the brief skill exactly. Use loop-checker before sending. Read-only. Turn cap 8.
 ```
 
 **Pass looks like:**
@@ -93,7 +100,7 @@ cd C:\Users\ranne\Cursor\cursor_linkup_mcp
 Or ask Nami in Telegram:
 
 ```text
-/cron add "every weekday at 07:30" "Run daily-brief-loop and loop-checker skills. Read-only daily brief to Telegram. Turn cap 8." --skill daily-brief-loop --skill loop-checker --name nami-daily-brief --deliver telegram
+/cron add "every weekday at 07:30" "Run the brief skill: 3 grounded bullets, read-only, loop-checker before send, turn cap 8." --skill brief --skill loop-checker --name nami-daily-brief --deliver telegram
 ```
 
 List / test:

@@ -17,7 +17,7 @@ Prefer **loop engineering** over one-off prompt chains. Reference: `docs/hermes/
 
 ## Hermes runtime
 
-First autonomous loop spec: `hermes-nami/skills/daily-brief-loop.md` + `loop-checker.md`.
+First autonomous loop spec: `hermes-nami/skills/brief/SKILL.md` + `hermes-nami/skills/loop-checker/SKILL.md`.
 
 ## Skip
 
