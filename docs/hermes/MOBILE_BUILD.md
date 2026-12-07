@@ -100,7 +100,41 @@ irm 'https://cursor.com/install?win32=true' | iex   # Cursor Agent CLI (Windows)
 
 Health check: `http://127.0.0.1:8770/api/build/health`
 
-### 4. Tailscale (only after VPS migration)
+### Bridge API contract
+
+All `/api/build/*` routes live in `nami_build/http.py`. The bridge reads `.env` from the repo root at startup, so restart it after changing tokens, runner mode, or Cursor credentials.
+
+| Route | Auth | Purpose |
+|-------|------|---------|
+| `GET /health` | None | Local liveness alias. |
+| `GET /api/build/health` | None | Health payload for launchers and dashboards. Includes `token_configured`, `cursor_api_key_set`, `worker_running`, and `pending_jobs`. It does **not** expose secret values. |
+| `POST /api/build/enqueue` | Bearer token or `X-Nami-Build-Token` | Create a queued build job. Body: `task` (required, max 8000 chars), optional `source`, `repo`, `turn_cap`. |
+| `GET /api/build/jobs/<job_id>` | Bearer token or `X-Nami-Build-Token` | Poll one job. |
+| `GET /api/build/jobs?limit=10` | Bearer token or `X-Nami-Build-Token` | List recent jobs, capped at 50. |
+
+Queue response shape:
+
+```json
+{
+  "ok": true,
+  "job": {
+    "id": "12hexchars",
+    "task": "requested change",
+    "source": "telegram",
+    "repo": "linkup_mcp",
+    "status": "pending",
+    "turn_cap": 8,
+    "created_at": "ISO-8601",
+    "updated_at": "ISO-8601",
+    "result_summary": "",
+    "branch": "",
+    "error": "",
+    "test_output": ""
+  }
+}
+```
+
+### 5. Tailscale (only after VPS migration)
 
 When Hermes runs on VPS and PC is elsewhere: Tailscale + `NAMI_BUILD_HOST=0.0.0.0`.  
 See [VPS_MIGRATION.md](./VPS_MIGRATION.md) and [MOBILE_BUILD_VPS.env.example](./MOBILE_BUILD_VPS.env.example).
@@ -153,13 +187,27 @@ When `status` is `completed`, open Cursor and review diff.
 
 ---
 
+## Queue and worker behavior
+
+- Jobs are JSON files under `data/build-queue/{pending,running,completed,failed}/`. Runtime job files are ignored by git; `.gitkeep` keeps the directories present.
+- Status values are `pending`, `running`, `completed`, and `failed`.
+- The in-process worker polls every `NAMI_BUILD_POLL_SECONDS` seconds (default `15`) unless started with `NAMI_BUILD_DISABLE_WORKER=1` or `Start-NamiBuildBridge.ps1 -NoWorker`.
+- Each worker tick shells out to `python -m nami_build.run_job`. This isolates Cursor SDK / CLI work from Flask threads on Windows.
+- `repo` defaults to `linkup_mcp`. Other values must be known to `nami_build.worker.REPO_PATHS` or be an existing local directory path.
+- Clean working tree: the worker creates or checks out `nami/build-<jobid>`.
+- Dirty working tree: the worker stays on the current branch and reports that in `result_summary` so Ranne can review the diff in Cursor.
+- After the agent run, the worker runs `python -m pytest -q --tb=no` against `NAMI_BUILD_PYTEST` (default `tests/test_nami_build.py`). A test failure moves the job to `failed` even if code was changed.
+- Runner mode is controlled by `NAMI_BUILD_RUNNER=auto|cli|sdk`. On Windows, `auto` uses the Cursor Agent CLI; elsewhere it uses `cursor_sdk`.
+
+---
+
 ## Costs
 
 | Item | Notes |
 |------|-------|
-| Cursor subscription | You already have — build agent uses **CURSOR_API_KEY** (Cursor SDK) |
+| Cursor subscription | You already have — build agent uses **CURSOR_API_KEY** with Cursor Agent CLI or `cursor_sdk` |
 | Claude Pro | **Not required** for this path |
-| Mac Ollama | VPS Hermes triage only — no extra cost |
+| Ollama | Optional for Hermes triage/RAG only — the build worker itself uses Cursor |
 | PC electricity | Bridge runs while PC is on |
 
 ---
@@ -179,7 +227,8 @@ When `status` is `completed`, open Cursor and review diff.
 |---------|-----|
 | `401 Unauthorized` | Token mismatch Hermes `.env` vs PC `.env` |
 | `CURSOR_API_KEY not set` | Add to PC `.env`, restart bridge |
-| `cursor-sdk not installed` | `pip install cursor-sdk` on PC |
+| `Cursor agent CLI not found` | Install once with `irm 'https://cursor.com/install?win32=true' \| iex`, then restart bridge |
+| `cursor-sdk not installed` | `pip install cursor-sdk` when running non-Windows or forcing `NAMI_BUILD_RUNNER=sdk` |
 | Job stuck `pending` | Bridge worker not running — restart `Start-NamiBuildBridge.ps1` |
 | Enqueue fails | PC gateway running? Bridge on :8770? |
 
@@ -189,4 +238,4 @@ When `status` is `completed`, open Cursor and review diff.
 
 - [SURFACE_MAP.md](./SURFACE_MAP.md)
 - [LOOP_ENGINEERING.md](./LOOP_ENGINEERING.md)
-- [CLAUDE_CODE.md](../dev/CLAUDE_CODE.md) — deferred sidecar; mobile build uses Cursor SDK instead
+- [CLAUDE_CODE.md](../dev/CLAUDE_CODE.md) — deferred sidecar; mobile build uses Cursor Agent CLI / SDK instead
