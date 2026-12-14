@@ -9,7 +9,7 @@ Run from repo root (use the project venv so deps resolve):
 Loads **``.env``** from the same directory as this file (repo root) so ``GOOGLE_OAUTH_*`` and other bridge vars apply without exporting them in the shell.
 
 Defaults: http://127.0.0.1:8765
-  GET  /                 (HTML hint, JSON, or built SPA when STITCH_DESKTOP_DIST or app STITCH_SPA_ROOT is set — stitch_gui.py sets both)
+  GET  /                 (HTML hint, JSON, or built SPA when STITCH_DESKTOP_DIST or app STITCH_SPA_ROOT is set)
   GET  /api/health       (same payload as GET /health — use under Vite `/api` proxy)
   POST /api/rag/stitch  JSON {"query":"..."}
   POST /api/rag/stitch-help  JSON {"query":"..."}  (answers from docs/stitch_user_guide.md via Ollama)
@@ -76,7 +76,7 @@ app.register_blueprint(spa.bp)
 
 
 def register_stitch_spa_routes() -> None:
-    """Register /assets/* and SPA fallback when a dist path is configured (see stitch_gui.py). Safe to call twice."""
+    """Register /assets/* and SPA fallback when a dist path is configured. Safe to call twice."""
     spa.register_stitch_spa_routes(app)
 
 

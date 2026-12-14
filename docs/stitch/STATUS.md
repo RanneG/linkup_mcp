@@ -1,16 +1,16 @@
 # Stitch integration — status & next steps
 
-_Last updated: 2026-05-05._
+_Last updated: 2026-12-14._
 
 **Production split:** Stitch UI lives in **[RanneG/stitch-app](https://github.com/RanneG/stitch-app)** (`main` has first import + CI). **linkup_mcp** remains **bridge + MCP**. **Inventory and remaining cutover steps:** **[MIGRATION.md](MIGRATION.md)**.
 
-**Quickest launch (no terminal):** double-click **[Stitch.bat](../../Stitch.bat)** at the repo root (bundled GUI: venv, npm build in **stitch-app**, pywebview + Flask). Requires a **[stitch-app](https://github.com/RanneG/stitch-app)** clone (`../stitch-app` or `STITCH_APP_ROOT`) + Python + Node.
+**Quickest launch:** use the canonical launchers in **[stitch-app](https://github.com/RanneG/stitch-app)**. This repo no longer carries root `Stitch*.bat` launchers; it provides the bridge runtime (`python stitch_rag_bridge.py`, default `127.0.0.1:8765`) and root npm helpers that forward to `STITCH_APP_ROOT` or sibling `../stitch-app`.
 
 ## Where things live
 
 | Area | Location |
 |------|----------|
-| **HTTP bridge** (Flask, default `127.0.0.1:8765`) | `stitch_rag_bridge.py` |
+| **HTTP bridge** (Flask, default `127.0.0.1:8765`) | `stitch_rag_bridge.py` entrypoint + `bridge/` blueprints |
 | **Google OAuth + Gmail + sessions** | `stitch_auth/` (`store.py`, `google_client.py`, `flask_routes.py`) |
 | **Face enroll / verify** | `face_verification/`, routes under `/api/face/*` on the bridge |
 | **Stitch desktop UI** (Tauri + Vite + React) | **[RanneG/stitch-app](https://github.com/RanneG/stitch-app)** — clone beside linkup_mcp or set **`STITCH_APP_ROOT`**. |
@@ -24,6 +24,7 @@ _Last updated: 2026-05-05._
 - **Subscription persistence API:** Bridge stores imported/edited subscriptions in SQLite per active authenticated email (`/api/subscriptions/list|upsert|delete` + persisted `/api/subscriptions/import`).
 - **Dashboard wired to persistence:** **stitch-app** `AppShell.tsx` loads with **`GET /api/subscriptions/list`** when a session id exists; mutations use **`POST /api/subscriptions/upsert`** / **`POST /api/subscriptions/delete`**.
 - **Voice commands (Stitch):** With **Voice activation** on, Web Speech drives approve + navigation + Gmail discovery + document brain / RAG (see voice intents table and **stitch-app** `voiceCommands.ts`).
+- **Server-side voice STT fallback:** `POST /api/voice/transcribe` accepts raw WAV from desktop WebViews, picks `whisper` or `google` via `STITCH_VOICE_STT_ENGINE`, and reports availability in `/api/health`.
 - **Health:** `GET /api/health` includes `google_oauth: true|false` when client id/secret are set.
 - **Env docs:** `ENV_TEMPLATE.md` — Google OAuth vars documented.
 
@@ -40,7 +41,7 @@ _Last updated: 2026-05-05._
 2. **Gmail parsing depth** — Currently metadata + snippet + regex; improve with selective `format=full` for low-confidence rows only (quota-aware).  
 3. **Stitch repo hygiene** — UI is canonical in **stitch-app**; linkup_mcp carries **bridge + pointer README** only. Follow **[MIGRATION.md](MIGRATION.md)** for any remaining packaging tasks.  
 4. **`uv lock` / CI** — Run `uv lock` after `pyproject.toml` Google deps so lockfile matches (if you use uv in CI).  
-5. **Tests** — Smoke test for `/api/auth/status` unauthenticated + mock OAuth (optional).  
+5. **Tests** — Keep `tests/test_bridge_routes.py` and `tests/test_stitch_auth_helpers.py` green when changing bridge routes; add mock OAuth coverage for callback edge cases if the auth flow changes.
 6. **Voice (see below)** — Extend intents in Stitch first; Cursor/MCP voice remains a separate track.
 
 ---
@@ -52,10 +53,10 @@ _Last updated: 2026-05-05._
 | Priority | Surface | Role |
 |----------|---------|------|
 | **1 — near-term default** | **Stitch + Chromium Web Speech API** | Matches **stitch-app** `AppShell.tsx` (`SpeechRecognition` / `webkitSpeechRecognition`). Best path for rapid iteration in **Vite browser dev** (`/api` proxy to the bridge). |
-| **2 — verify, do not assume** | **Stitch Tauri packaged WebView** | May or may not expose the same speech APIs depending on **WebView2** (Windows) / **WKWebView** (macOS). Treat as **compatibility QA** before relying on voice in production builds; if missing, fall back to push-to-talk UI copy or a bridge-based STT route later. |
+| **2 — verify, do not assume** | **Stitch Tauri packaged WebView** | May or may not expose the same speech APIs depending on **WebView2** (Windows) / **WKWebView** (macOS). Treat as **compatibility QA** before relying on browser voice in production builds; if missing, use push-to-talk UI copy wired to the shipped bridge STT fallback. |
 | **3 — separate product track** | **Cursor + `cursor_linkup_mcp` MCP** | MCP tools are **text-in** today (`server.py` stdio). Voice for “Cursor in general” means a **different client layer**: e.g. OS dictation → chat, **Cursor hooks**, or automation against the Cursor SDK — **not** the Stitch React bundle. Keep scope explicit so Stitch voice work does not block MCP releases. |
 
-**Technology note for Stitch phase 1:** Stay on **browser STT** for new intents until Tauri behavior is validated or you intentionally add **`POST /api/stt`** (or similar) on the bridge for audio uploaded from the shell.
+**Technology note for Stitch phase 1:** Stay on **browser STT** for new intents when it works; the bridge already exposes **`POST /api/voice/transcribe`** for uploaded WAV clips when the packaged shell blocks Web Speech. It is disabled with `STITCH_VOICE_TRANSCRIBE=0`, otherwise `STITCH_VOICE_STT_ENGINE=auto` prefers local Whisper (`stitch-whisper`) and falls back to Google via `SpeechRecognition`.
 
 ### Voice intents (3–5) mapped to actions
 
