@@ -172,7 +172,7 @@ Stitch’s `apps/desktop` package uses **Tauri** for a real windowed app (`npm r
 
 | Goal | What to do |
 |------|----------------|
-| **One double-click** (bridge + sync + Tauri) | Run **`Stitch-Desktop.bat`** in the **stitch-app** repo root. |
+| **One double-click** (bridge + Tauri) | Run **`Stitch-Desktop.bat`** in the **stitch-app** repo root. |
 | Same from a terminal | `npm run dev` (stitch-app) |
 | Bridge already running | Start Stitch from stitch-app and keep this repo bridge on `127.0.0.1:8765` |
 | Tauri only (you start the bridge yourself) | `npm run dev:desktop` |

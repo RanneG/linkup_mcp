@@ -13,7 +13,7 @@ This document remains the **checklist** for packaging, CI, and optional bridge d
 | Repository | Owns | Consumers |
 |------------|------|-----------|
 | **[stitch-app](https://github.com/RanneG/stitch-app)** | Tauri app, React components, Vite config, Stitch `package.json`, release CI, app branding | End users; developers run `npm run dev` with `/api` → bridge. |
-| **linkup_mcp** (this repo) | `server.py` (MCP), `rag.py`, `data/`, `stitch_rag_bridge.py`, `stitch_auth/`, `face_verification/`, `stitch_gui.py`, `docs/stitch_user_guide.md`, contract tests | Cursor (MCP); Stitch desktop (HTTP to `8765` or deployed bridge URL). |
+| **linkup_mcp** (this repo) | `server.py` (MCP), `rag.py`, `data/`, `stitch_rag_bridge.py`, `bridge/`, `stitch_auth/`, `face_verification/`, `docs/stitch_user_guide.md`, contract tests | Cursor (MCP); Stitch desktop (HTTP to `8765` or deployed bridge URL). |
 
 The **HTTP contract** (paths under `/api/*`) stays stable. Vite proxy notes live in **stitch-app** and in **`integrations/stitch/README.md`** (pointer).
 
@@ -22,19 +22,18 @@ The **HTTP contract** (paths under `/api/*`) stays stable. Vite proxy notes live
 | Path | Role |
 |------|------|
 | `server.py`, `rag.py`, `rag_runtime.py`, `rag_stitch_contract.py`, `tests/test_rag_stitch_contract.py` | MCP + RAG; shared lazy RAG init; Stitch JSON contract (no Flask import from bridge → server) |
-| `stitch_rag_bridge.py` | Flask `/api` surface for Stitch |
+| `stitch_rag_bridge.py`, `bridge/` | Flask `/api` surface for Stitch; root file owns the public `app` / `register_stitch_spa_routes` exports, `bridge/` owns route modules |
 | `stitch_auth/` | Google OAuth, sessions, subscription SQLite on the bridge |
 | `face_verification/` | Local enroll/verify + storage |
-| `stitch_gui.py` | Bundled window (built SPA + bridge) |
 | `docs/stitch_user_guide.md` | `GET /api/stitch-user-guide`, `POST /api/rag/stitch-help` grounding |
 | `docs/stitch/` (this folder) | Handoff docs so the repo root stays MCP-focused |
-| `scripts/StitchPaths.ps1`, `scripts/run-stitch-ui.mjs`, `scripts/Start-Stitch*.ps1` | Compatibility helpers used by stitch-app launchers and local bridge workflows |
+| `scripts/StitchPaths.ps1`, `scripts/run-stitch-ui.mjs` | Compatibility helpers that resolve `STITCH_APP_ROOT` or sibling `../stitch-app` for root npm forwarding scripts |
 
 ## Python dependency profiles (same repo)
 
 - **Default (`uv sync` / `pip install -e .`):** MCP stdio + LlamaIndex RAG — no Flask, DeepFace, TensorFlow, Google client libs, or SpeechRecognition.
 - **`stitch-bridge` extra:** everything needed for **`stitch_rag_bridge.py`** (Flask, face stack, OAuth/Gmail, `SpeechRecognition` for `/api/voice/transcribe`).
-- **`stitch-gui` extra:** pywebview for **`stitch_gui.py`**. Bundled single-window flow needs **both** `stitch-bridge` and `stitch-gui`.
+- Bundled/single-window launch is now owned by **stitch-app**. Keep **linkup_mcp** installed with `stitch-bridge` when that app needs `/api/*` backend capabilities.
 
 ## RAG coupling: B2 (current) vs B1 (optional later)
 
@@ -49,13 +48,13 @@ Done: **stitch-app** on GitHub with CI typecheck, **`docs/BACKEND.md`**, **`docs
 
 ### Phase 2 — Dual-run validation
 
-Run **linkup_mcp** `stitch_rag_bridge.py` and **stitch-app** `npm run dev:browser`; confirm auth, subscriptions, face, RAG, Help, voice. Tune **`STITCH_ALLOWED_ORIGINS`** if dev ports differ.
+Run **linkup_mcp** `stitch_rag_bridge.py` and **stitch-app** `npm run dev:browser`; confirm auth, subscriptions, face, RAG, Help, voice, and `/api/voice/transcribe` fallback status. Tune **`STITCH_ALLOWED_ORIGINS`** if dev ports differ.
 
 ### Phase 3 — Cut linkup_mcp coupling
 
 Done: **integrations/** UI snapshot removed; **sync/copy scripts** removed; **`run-stitch-ui.mjs`** uses **stitch-app** only (`STITCH_APP_ROOT` or **`../stitch-app`**).
 
-Done: root **`Stitch*.bat`** are now forwarding stubs that hand off to **stitch-app** launchers.
+Done: root **`Stitch*.bat`** launchers were removed from **linkup_mcp**; use the launchers in **stitch-app**.
 
 ### Phase 4 — Production bridge (optional)
 
@@ -65,8 +64,8 @@ Package **`stitch_rag_bridge`** as a service or container; optional **`STITCH_US
 
 - [x] [stitch-app](https://github.com/RanneG/stitch-app) on `main` with CI.
 - [x] UI sources removed from linkup_mcp `integrations/` (pointer README kept).
-- [x] `run-stitch-ui.mjs` + `StitchPaths.ps1` + launchers use **stitch-app** path resolution.
-- [x] Canonical double-click launchers now live in **stitch-app**; linkup_mcp launchers forward to them.
+- [x] `run-stitch-ui.mjs` + `StitchPaths.ps1` use **stitch-app** path resolution for root npm helpers.
+- [x] Canonical double-click launchers now live in **stitch-app**; **linkup_mcp** no longer carries root Stitch batch launchers.
 - [ ] Vite proxy / bridge smoke test when changing ports or CORS.
 - [ ] Optional: hosted bridge URL + client env for non-local Stitch builds.
 
