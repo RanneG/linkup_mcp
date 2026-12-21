@@ -2,7 +2,7 @@
 
 Three Telegram bullets every morning (or on demand): **Build · Products · This week**. Read-only, RAG + memory grounded.
 
-Skills: `hermes-nami/skills/daily-brief-loop.md` + `loop-checker.md`.
+Skills: [`hermes-nami/skills/brief/SKILL.md`](../../hermes-nami/skills/brief/SKILL.md) + [`loop-checker/SKILL.md`](../../hermes-nami/skills/loop-checker/SKILL.md).
 
 ---
 
@@ -62,7 +62,10 @@ Hermes registers skills as `/brief`, `/loop-checker`, etc. after `install-nami-h
 Fallback prompt:
 
 ```text
-Run daily-brief-loop skill exactly. Use loop-checker before sending. Read-only. Turn cap 8.
+Run /brief exactly: 3 bullets (Build, Products, This week), read-only.
+Use /loop-checker before sending. Turn cap 8.
+Append LOOP_LOG.md after PASS or FAIL.
+Skip web_search unless USER.md says otherwise.
 ```
 
 **Pass looks like:**
@@ -77,7 +80,7 @@ Run daily-brief-loop skill exactly. Use loop-checker before sending. Read-only. 
 (read-only · corpus + memory)
 ```
 
-**If it fails:** reply with the error text. Common fixes: gateway not running, RAG empty (`python -m nami_corpus.sync`), model rate limit.
+**If it fails:** reply with the error text. Common fixes: gateway not running, RAG empty (`python -m nami_corpus.sync`), skill registry stale (`.\scripts\install-nami-hermes.ps1` + `hermes gateway restart`), model rate limit.
 
 ---
 
@@ -90,10 +93,11 @@ cd C:\Users\ranne\Cursor\cursor_linkup_mcp
 .\scripts\Setup-NamiDailyBrief.ps1
 ```
 
-Or ask Nami in Telegram:
+The helper script creates the cron with `--skill brief --skill loop-checker` and delivers to `telegram:<user-id>`.
+Manual equivalent:
 
 ```text
-/cron add "every weekday at 07:30" "Run daily-brief-loop and loop-checker skills. Read-only daily brief to Telegram. Turn cap 8." --skill daily-brief-loop --skill loop-checker --name nami-daily-brief --deliver telegram
+/cron add "every weekday at 07:30" "Run /brief exactly: 3 bullets (Build, Products, This week), read-only. Use /loop-checker before sending. Turn cap 8. Append LOOP_LOG.md after PASS or FAIL. Skip web_search unless USER.md says otherwise." --skill brief --skill loop-checker --name nami-daily-brief --deliver telegram:8098932781
 ```
 
 List / test:
@@ -121,6 +125,7 @@ After the brief ships 3 days in a row:
 | Symptom | Fix |
 |---------|-----|
 | No reply to `/brief` | `hermes gateway status`; restart gateway |
+| `/brief` unknown | Re-run `.\scripts\install-nami-hermes.ps1`; restart gateway; verify `/commands` |
 | Invented todos | Strengthen `MEMORY.md`; brief must cite RAG/memory |
 | Cron silent | `TELEGRAM_HOME_CHANNEL` unset; PC asleep at 07:30 |
 | Too long bullets | Re-run — skill caps at 120 chars per bullet |

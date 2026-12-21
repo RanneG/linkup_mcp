@@ -12,7 +12,7 @@ alwaysApply: true
 ## Cold start
 
 1. If scope or history is missing, read **`AGENTS.md`** at the repo root first.
-2. **Runtime Nami (Hermes on Mac):** read **`docs/hermes/MAC_SETUP.md`** and **`AGENTS.md`**. Windows PC = Cursor + linkup_mcp only; use Telegram or SSH to reach Mac Hermes (**`docs/hermes/PC_CLIENT.md`**). Do not install Hermes on Windows unless Ranne asks.
+2. **Runtime Nami (Hermes on PC now; VPS later):** read **`docs/hermes/PC_SETUP.md`**, **`docs/hermes/SURFACE_MAP.md`**, and **`AGENTS.md`**. Use **`docs/hermes/VPS_MIGRATION.md`** only when 24/7 phone Nami is worth the VPS move.
 3. Prefer **evidence** from the repo (read files, run commands) over assumptions.
 4. **`user-linkup-server`** MCP may be enabled here—inspect tool schemas before invoking tools.
 
