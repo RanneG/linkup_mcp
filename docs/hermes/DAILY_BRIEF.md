@@ -2,7 +2,10 @@
 
 Three Telegram bullets every morning (or on demand): **Build · Products · This week**. Read-only, RAG + memory grounded.
 
-Skills: `hermes-nami/skills/daily-brief-loop.md` + `loop-checker.md`.
+Skills: `hermes-nami/skills/brief/SKILL.md` + `hermes-nami/skills/loop-checker/SKILL.md`.
+
+The install scripts sync folder-based agentskills.io skills into Hermes as `/brief`
+and `/loop-checker`; they remove the legacy flat `daily-brief-loop.md` file.
 
 ---
 
@@ -62,7 +65,7 @@ Hermes registers skills as `/brief`, `/loop-checker`, etc. after `install-nami-h
 Fallback prompt:
 
 ```text
-Run daily-brief-loop skill exactly. Use loop-checker before sending. Read-only. Turn cap 8.
+Run the brief skill exactly. Use loop-checker before sending. Read-only. Turn cap 8.
 ```
 
 **Pass looks like:**
@@ -93,7 +96,7 @@ cd C:\Users\ranne\Cursor\cursor_linkup_mcp
 Or ask Nami in Telegram:
 
 ```text
-/cron add "every weekday at 07:30" "Run daily-brief-loop and loop-checker skills. Read-only daily brief to Telegram. Turn cap 8." --skill daily-brief-loop --skill loop-checker --name nami-daily-brief --deliver telegram
+/cron add "every weekday at 07:30" "Run brief and loop-checker skills. Read-only daily brief to Telegram. Turn cap 8." --skill brief --skill loop-checker --name nami-daily-brief --deliver telegram
 ```
 
 List / test:
