@@ -1,8 +1,8 @@
 # Hermes + Nami on Mac (optional / legacy)
 
-> **Primary runtime is now the Linux VPS** — see **[VPS_SETUP.md](./VPS_SETUP.md)**. Use this doc only if you keep Hermes on a MacBook instead of (or alongside) the VPS. Do **not** run two Telegram gateways for the same Nami bot.
+> **Primary runtime is now the Windows PC** — see **[PC_SETUP.md](./PC_SETUP.md)**. Use this doc only if you turn the MacBook back into the runtime host. Do **not** run two Telegram gateways for the same Nami bot.
 
-**Hermes on Mac was the original host.** Windows PC = Cursor + linkup_mcp (build-time Nami). Use runtime Nami from PC via **Telegram** (through VPS) or **SSH** to Mac/VPS.
+**Hermes on Mac was the original host.** Windows PC now runs Cursor + linkup_mcp + Hermes. If the Mac becomes the runtime again, use Nami from the PC via **Telegram** or **SSH** to the Mac.
 
 ## Architecture (legacy Mac host)
 
@@ -43,23 +43,14 @@ Optional cloud + Tool Gateway: `hermes setup --portal` (uses Nous credits).
 
 ## 3. Install Nami personality (from linkup_mcp clone)
 
-Assumes repos beside each other (`~/Cursor/linkup_mcp`, `~/Cursor/supplyme-crew` — adjust paths):
+Assumes repos beside each other (`~/Cursor/linkup_mcp`, `~/Cursor/supplyme-crew` — adjust paths). Prefer the sync script so folder-based skills land under `~/.hermes/skills/<name>/SKILL.md`:
 
 ```bash
 LINKUP=~/Cursor/linkup_mcp
 SUPPLY=~/Cursor/supplyme-crew
 
-mkdir -p ~/.hermes/skills
-cp "$LINKUP/hermes-nami/SOUL.md" ~/.hermes/SOUL.md
-cp "$LINKUP/hermes-nami/AGENTS.md" ~/.hermes/AGENTS.md
-cp "$SUPPLY/skills/weekly-focus.md" ~/.hermes/skills/
-```
-
-Or run from linkup_mcp:
-
-```bash
-cd ~/Cursor/linkup_mcp
-bash scripts/install-nami-hermes.sh
+cd "$LINKUP"
+SUPPLYME_CREW_ROOT="$SUPPLY" bash scripts/install-nami-hermes.sh
 ```
 
 ## 4. Smoke test (Mac terminal)
